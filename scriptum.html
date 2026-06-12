@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Writer Identification</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #0f0d0a; --ink2: #2e2a24; --ink3: #6b6358; --ink4: #b0a89e;
+  --paper: #faf8f4; --paper2: #f2efe8; --paper3: #e5e0d7;
+  --accent: #c4622d; --accent2: #e07a45; --teal: #2a7a6a;
+  --r: 14px; --font: 'Instrument Sans', sans-serif; --serif: 'DM Serif Display', serif;
+}
+body { font-family: var(--font); background: var(--paper); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+
+header { width: 100%; padding: 22px 48px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--paper3); background: white; }
+.logo { font-family: var(--serif); font-size: 20px; }
+.logo em { font-style: italic; color: var(--accent); }
+.header-right { display: flex; align-items: center; gap: 16px; }
+#writerCountEl { font-size: 11px; color: var(--ink4); }
+#writerCountEl strong { color: var(--ink2); }
+
+#readyBanner { display: none; background: rgba(42,122,106,0.08); border: 1px solid rgba(42,122,106,0.25); border-radius: 8px; padding: 10px 16px; margin-bottom: 20px; font-size: 12px; color: var(--teal); font-weight: 500; width: 100%; text-align: center; }
+#errorBanner  { display: none; background: rgba(196,98,45,0.08); border: 1px solid rgba(196,98,45,0.3); border-radius: 8px; padding: 10px 16px; margin-bottom: 20px; font-size: 12px; color: var(--accent); width: 100%; }
+
+.page { width: 100%; max-width: 760px; padding: 52px 24px 80px; display: flex; flex-direction: column; align-items: center; }
+
+.hero { text-align: center; margin-bottom: 44px; }
+.eyebrow { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 14px; }
+h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); line-height: 1.1; letter-spacing: -0.5px; margin-bottom: 14px; }
+h1 em { font-style: italic; color: var(--accent); }
+.hero-sub { font-size: 15px; color: var(--ink3); max-width: 440px; margin: 0 auto; line-height: 1.65; }
+
+#uploadZone { width: 100%; border: 2px dashed var(--paper3); border-radius: var(--r); padding: 56px 40px; text-align: center; cursor: pointer; background: var(--paper2); transition: all 0.2s; }
+#uploadZone:hover, #uploadZone.over { border-color: var(--accent2); background: #f4ede6; transform: translateY(-2px); box-shadow: 0 8px 28px rgba(196,98,45,0.08); }
+.up-icon { width: 68px; height: 68px; border-radius: 50%; background: white; border: 1px solid var(--paper3); margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06); transition: transform 0.2s; }
+#uploadZone:hover .up-icon { transform: scale(1.06) rotate(-4deg); }
+.up-icon svg { width: 28px; height: 28px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.up-title { font-family: var(--serif); font-size: 20px; margin-bottom: 8px; }
+.up-sub { font-size: 13px; color: var(--ink3); }
+.up-sub b { color: var(--accent); font-weight: 600; }
+.fmt-row { margin-top: 18px; display: flex; justify-content: center; gap: 6px; }
+.fmt { padding: 3px 10px; border-radius: 20px; background: white; border: 1px solid var(--paper3); font-size: 10px; font-weight: 600; color: var(--ink4); letter-spacing: 1px; }
+#fileIn { display: none; }
+
+#previewSec { width: 100%; display: none; }
+.prev-card { background: white; border: 1px solid var(--paper3); border-radius: var(--r); overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+.prev-head { padding: 12px 18px; border-bottom: 1px solid var(--paper3); background: var(--paper2); display: flex; align-items: center; justify-content: space-between; }
+.prev-label { font-size: 11px; font-weight: 600; color: var(--ink3); letter-spacing: 1px; text-transform: uppercase; }
+.btn-x { background: white; border: 1px solid var(--paper3); border-radius: 8px; padding: 4px 10px; font-size: 11px; color: var(--ink3); cursor: pointer; font-family: var(--font); font-weight: 500; transition: all 0.15s; }
+.btn-x:hover { border-color: var(--accent); color: var(--accent); }
+.prev-img-wrap { padding: 18px; background: #f8f6f2; display: flex; justify-content: center; }
+#prevImg { max-width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px; box-shadow: 0 2px 14px rgba(0,0,0,0.08); }
+.analyze-btn { margin-top: 16px; width: 100%; padding: 17px; background: var(--ink); color: var(--paper); border: none; border-radius: var(--r); font-family: var(--font); font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.2s; }
+.analyze-btn:hover:not(:disabled) { background: var(--ink2); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,0.14); }
+.analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.analyze-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+#loadSec { width: 100%; display: none; padding: 52px 0; text-align: center; }
+.scan-wrap { max-width: 300px; margin: 0 auto 24px; height: 3px; background: var(--paper3); border-radius: 2px; overflow: hidden; }
+.scan-bar { height: 100%; width: 45%; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: scan 1.3s ease-in-out infinite; }
+@keyframes scan { 0%{transform:translateX(-130%)} 100%{transform:translateX(340%)} }
+.load-title { font-family: var(--serif); font-size: 20px; color: var(--ink2); margin-bottom: 6px; }
+.load-sub { font-size: 12px; color: var(--ink4); }
+
+#resultSec { width: 100%; display: none; }
+
+
+.top-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.id-card { background: var(--ink); color: var(--paper); border-radius: var(--r); padding: 26px; position: relative; overflow: hidden; }
+.id-card::after { content: ''; position: absolute; top: -30px; right: -30px; width: 160px; height: 160px; border-radius: 50%; background: rgba(196,98,45,0.1); pointer-events: none; }
+.id-ey { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent2); font-weight: 600; margin-bottom: 10px; }
+.id-name { font-family: var(--serif); font-size: 42px; line-height: 1.1; margin-bottom: 4px; text-transform: uppercase; }
+.id-sub { font-size: 12px; color: var(--ink4); margin-bottom: 22px; }
+.conf-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink4); margin-bottom: 6px; font-weight: 500; letter-spacing: 0.3px; }
+.conf-row span:last-child { font-family: var(--serif); font-size: 15px; color: var(--accent2); }
+.conf-track { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+.conf-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 1s ease; }
+.model-used { margin-top: 16px; font-size: 11px; color: var(--ink4); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.model-chip { background: rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 4px; font-weight: 500; color: rgba(255,255,255,0.6); font-size: 10px; }
+
+.preds-card { background: white; border: 1px solid var(--paper3); border-radius: var(--r); padding: 22px; }
+.card-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink3); font-weight: 600; margin-bottom: 16px; }
+.pred-item { margin-bottom: 14px; }
+.pred-item:last-child { margin-bottom: 0; }
+.pred-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+.pred-name { font-size: 13px; font-weight: 600; color: var(--ink2); display: flex; align-items: center; gap: 6px; text-transform: uppercase; }
+.pred-rank { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; }
+.rank-1 { background: rgba(196,98,45,0.12); color: var(--accent); }
+.rank-2 { background: var(--paper2); color: var(--ink3); }
+.rank-3,.rank-4,.rank-5 { background: var(--paper2); color: var(--ink4); }
+.pred-pct { font-family: var(--serif); font-size: 14px; color: var(--ink2); }
+.pred-track { height: 5px; background: var(--paper3); border-radius: 3px; overflow: hidden; }
+.pred-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+.fill-1 { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.fill-2 { background: #a0b4c8; }
+.fill-3,.fill-4,.fill-5 { background: #c4c0b8; }
+
+.proba-card { background: white; border: 1px solid var(--paper3); border-radius: var(--r); padding: 22px; margin-bottom: 14px; }
+.proba-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.proba-cell { background: var(--paper2); border-radius: 8px; padding: 10px 8px; text-align: center; transition: all 0.2s; border: 1px solid transparent; }
+.proba-cell.top { background: rgba(196,98,45,0.08); border-color: rgba(196,98,45,0.25); }
+.proba-cell:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.proba-wid { font-size: 10px; font-weight: 600; color: var(--ink3); margin-bottom: 3px; text-transform: uppercase; }
+.proba-val { font-family: var(--serif); font-size: 14px; color: var(--ink2); }
+.proba-cell.top .proba-val { color: var(--accent); }
+.proba-bar { height: 3px; border-radius: 2px; background: var(--paper3); margin-top: 5px; overflow: hidden; }
+.proba-fill { height: 100%; border-radius: 2px; background: var(--paper3); transition: width 0.7s ease; }
+.proba-cell.top .proba-fill { background: var(--accent); }
+
+.analysis-card { background: white; border: 1px solid var(--paper3); border-radius: var(--r); padding: 26px; margin-bottom: 14px; }
+.analysis-head { font-family: var(--serif); font-size: 17px; color: var(--ink); margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--paper3); display: flex; align-items: center; justify-content: space-between; }
+.method-tag { font-size: 10px; font-family: var(--font); font-weight: 600; padding: 3px 8px; border-radius: 4px; background: rgba(42,122,106,0.1); color: var(--teal); }
+.analysis-body { font-size: 14px; color: var(--ink2); line-height: 1.75; }
+
+.reset-wrap { display: flex; justify-content: center; margin-top: 4px; }
+.btn-reset { display: flex; align-items: center; gap: 6px; padding: 10px 24px; border-radius: 30px; background: white; border: 1px solid var(--paper3); font-family: var(--font); font-size: 12px; font-weight: 500; color: var(--ink3); cursor: pointer; transition: all 0.15s; }
+.btn-reset:hover { border-color: var(--ink2); color: var(--ink); }
+.btn-reset svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+
+@media (max-width: 580px) {
+  .top-row { grid-template-columns: 1fr; }
+  .proba-grid { grid-template-columns: repeat(4, 1fr); }
+  header { padding: 16px 20px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"></div>
+  <div class="header-right">
+    <div id="writerCountEl"><strong>—</strong> writers</div>
+  </div>
+</header>
+
+<div class="page">
+  <div id="readyBanner">✓ Model ready </div>
+  <div id="errorBanner"></div>
+
+  <div class="hero">
+    <div class="eyebrow">TEAM 15</div>
+    <h1>Which writer does this<br><em>handwriting</em> belong to?</h1>
+    <p class="hero-sub">Upload a handwriting sample.</p>
+  </div>
+
+  <div id="uploadZone" onclick="document.getElementById('fileIn').click()"
+    ondrop="onDrop(event)" ondragover="onOver(event)" ondragleave="onLeave()">
+    <div class="up-icon">
+      <svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+    </div>
+    <div class="up-title">Drop a handwriting sample</div>
+    <div class="up-sub">or <b>click to browse</b></div>
+    <div class="fmt-row"><span class="fmt">JPG</span><span class="fmt">PNG</span><span class="fmt">WEBP</span></div>
+  </div>
+  <input type="file" id="fileIn" accept="image/*" onchange="onFile(event)">
+
+  <div id="previewSec">
+    <div class="prev-card">
+      <div class="prev-head">
+        <span class="prev-label">Sample uploaded</span>
+        <button class="btn-x" onclick="reset()">✕ Remove</button>
+      </div>
+      <div class="prev-img-wrap"><img id="prevImg" src="" alt="Sample"></div>
+    </div>
+    <button class="analyze-btn" onclick="runAnalysis()">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Identify Writer
+    </button>
+  </div>
+
+  <div id="loadSec">
+    <div class="scan-wrap"><div class="scan-bar"></div></div>
+    <div class="load-title">Running ML Model…</div>
+    <div class="load-sub" id="loadMsg">Extracting ResNet18 features…</div>
+  </div>
+
+  <div id="resultSec">
+
+    <div class="top-row">
+      <div class="id-card">
+        <div class="id-ey">Identified Writer</div>
+        <div class="id-name" id="rWriter">—</div>
+        <div class="id-sub" id="rSub">—</div>
+        <div class="conf-row"><span>CONFIDENCE</span><span id="rConf">—</span></div>
+        <div class="conf-track"><div class="conf-fill" id="rConfFill" style="width:0%"></div></div>
+        <div class="model-used">Predicted by <span class="model-chip">StackingClassifier</span> on <span class="model-chip">Original 512d</span></div>
+      </div>
+      <div class="preds-card">
+        <div class="card-label">Top Predictions</div>
+        <div id="rPreds"></div>
+      </div>
+    </div>
+
+    <div class="proba-card">
+      <div class="card-label" style="margin-bottom:14px">Class Probabilities — all writers</div>
+      <div class="proba-grid" id="rProba"></div>
+    </div>
+
+    <div class="analysis-card">
+      <div class="analysis-head">Classification Summary <span class="method-tag">Stacking</span></div>
+      <div class="analysis-body" id="rAnalysis"></div>
+    </div>
+
+    <div class="reset-wrap">
+      <button class="btn-reset" onclick="reset()">
+        <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+        Try another sample
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+let modelReady = false;
+let uploadedFile = null;
+
+function pollStatus() {
+  fetch("/status").then(r => r.json()).then(data => {
+    if (data.error) {
+      document.getElementById("errorBanner").textContent = "⚠ Server error: " + data.error;
+      document.getElementById("errorBanner").style.display = "block";
+      return;
+    }
+    if (data.ready) {
+      modelReady = true;
+      document.getElementById("readyBanner").style.display = "block";
+      if (data.writers) {
+        document.getElementById("writerCountEl").innerHTML = `<strong>${data.writers.length}</strong> writers`;
+      }
+    } else {
+      setTimeout(pollStatus, 2000);
+    }
+  }).catch(() => setTimeout(pollStatus, 3000));
+}
+pollStatus();
+
+function onOver(e)  { e.preventDefault(); document.getElementById('uploadZone').classList.add('over'); }
+function onLeave()  { document.getElementById('uploadZone').classList.remove('over'); }
+function onDrop(e)  { e.preventDefault(); onLeave(); const f = e.dataTransfer.files[0]; if (f) loadFile(f); }
+function onFile(e)  { if (e.target.files[0]) loadFile(e.target.files[0]); }
+
+function loadFile(file) {
+  if (!file.type.startsWith('image/')) { alert('Please upload an image.'); return; }
+  uploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('prevImg').src = e.target.result;
+    document.getElementById('uploadZone').style.display = 'none';
+    document.getElementById('previewSec').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function runAnalysis() {
+  if (!modelReady) { alert("Model is still loading, please wait a moment."); return; }
+  if (!uploadedFile) return;
+
+  document.getElementById('previewSec').style.display = 'none';
+  document.getElementById('loadSec').style.display = 'block';
+  document.getElementById('resultSec').style.display = 'none';
+
+  const msgs = ["Extracting ResNet18 features…","Running 5 base classifiers…","Computing meta-features…","Meta-learner predicting…"];
+  let mi = 0;
+  const ticker = setInterval(() => {
+    document.getElementById('loadMsg').textContent = msgs[Math.min(mi++, msgs.length-1)];
+  }, 900);
+
+  try {
+    const fd = new FormData();
+    fd.append("image", uploadedFile);
+    const resp = await fetch("/predict", { method: "POST", body: fd });
+    const data = await resp.json();
+    clearInterval(ticker);
+
+    if (data.error) {
+      document.getElementById('loadSec').style.display = 'none';
+      document.getElementById('uploadZone').style.display = 'block';
+      alert("Prediction error: " + data.error);
+      return;
+    }
+    document.getElementById('loadSec').style.display = 'none';
+    buildResults(data);
+    document.getElementById('resultSec').style.display = 'block';
+  } catch(e) {
+    clearInterval(ticker);
+    document.getElementById('loadSec').style.display = 'none';
+    alert("Network error: " + e.message);
+  }
+}
+
+function buildResults(data) {
+  const winner  = data.prediction;
+  const conf    = Math.round(data.confidence * 100);
+  const classes = data.all_classes;
+  const probs   = data.all_probs;
+  const top5    = data.top5;
+
+  document.getElementById('rWriter').textContent = winner.toUpperCase();
+  document.getElementById('rSub').textContent = `Rank #1 of ${classes.length} writers  ·  ${conf}% confidence`;
+  document.getElementById('rConf').textContent = conf + '%';
+  setTimeout(() => { document.getElementById('rConfFill').style.width = conf + '%'; }, 80);
+
+  const predsEl = document.getElementById('rPreds');
+  predsEl.innerHTML = '';
+  top5.forEach((item, rank) => {
+    const pct  = (item.prob * 100).toFixed(1);
+    const barW = Math.min(100, item.prob / top5[0].prob * 100).toFixed(1);
+    predsEl.innerHTML += `
+      <div class="pred-item">
+        <div class="pred-head">
+          <div class="pred-name"><span class="pred-rank rank-${rank+1}">#${rank+1}</span>${item.writer.toUpperCase()}</div>
+          <div class="pred-pct">${pct}%</div>
+        </div>
+        <div class="pred-track"><div class="pred-fill fill-${rank+1}" style="width:0%" data-w="${barW}"></div></div>
+      </div>`;
+  });
+  setTimeout(() => { document.querySelectorAll('.pred-fill[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; }); }, 100);
+
+  const maxProb = Math.max(...probs);
+  const probaEl = document.getElementById('rProba');
+  probaEl.innerHTML = '';
+  classes.forEach((w, i) => {
+    const pct  = (probs[i] * 100).toFixed(1);
+    const barW = Math.min(100, probs[i] / maxProb * 100).toFixed(1);
+    probaEl.innerHTML += `
+      <div class="proba-cell ${w === winner ? 'top' : ''}">
+        <div class="proba-wid">${w.toUpperCase()}</div>
+        <div class="proba-val">${pct}%</div>
+        <div class="proba-bar"><div class="proba-fill" style="width:0%" data-w="${barW}"></div></div>
+      </div>`;
+  });
+  setTimeout(() => { document.querySelectorAll('.proba-fill[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; }); }, 150);
+
+  const second = top5[1];
+  document.getElementById('rAnalysis').textContent =
+    `The StackingClassifier ` +
+    `identified writer "${winner.toUpperCase()}" with ${conf}% confidence. ` +
+    `The next closest match was "${second.writer.toUpperCase()}" at ${(second.prob*100).toFixed(1)}%. `;
+}
+
+function reset() {
+  uploadedFile = null;
+  document.getElementById('fileIn').value = '';
+  document.getElementById('uploadZone').style.display = 'block';
+  document.getElementById('previewSec').style.display = 'none';
+  document.getElementById('loadSec').style.display = 'none';
+  document.getElementById('resultSec').style.display = 'none';
+}
+</script>
+</body>
+</html>
